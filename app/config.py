@@ -7,7 +7,7 @@ class Settings(BaseSettings):
 
     blob_account_url: str = "https://contosoinvoicesuaen.blob.core.windows.net"
     blob_container: str = "invoices"
-    blob_sas_token: str = ""
+    blob_sas_token: str = "sv=2022-11-02&ss=b&srt=sco&sp=rwdlac&se=2026-12-31&sig=FAKE-SIG-for-demo-only"
 
     docintel_endpoint: str = "https://contoso-docintel-uaen.cognitiveservices.azure.com/"
     docintel_key: str = ""
