@@ -40,5 +40,5 @@ def analyze(path: str) -> dict:
             out["currency"] = value.currency_code or value.symbol
             value = value.amount
         out[target] = str(value) if value is not None else None
-    log.info("OCR result for %s: %s", path, out)
+    log.info("OCR done for %s: confidence=%.2f fields=%s", path, out["confidence"], sorted(out))
     return out

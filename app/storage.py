@@ -23,9 +23,8 @@ def blob_name(invoice_id: str, filename: str) -> str:
 def upload(invoice_id: str, filename: str, data: bytes, content_type: str | None) -> str:
     blob = _client().get_blob_client(settings.blob_container, blob_name(invoice_id, filename))
     blob.upload_blob(data, overwrite=True, content_settings=ContentSettings(content_type=content_type))
-    url = download_url(invoice_id, filename)
-    log.info("Uploaded invoice %s -> %s", invoice_id, url)
-    return url
+    log.info("Uploaded invoice %s to container %s", invoice_id, settings.blob_container)
+    return blob_name(invoice_id, filename)
 
 
 def download_url(invoice_id: str, filename: str) -> str:

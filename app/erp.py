@@ -32,13 +32,11 @@ def push_invoice(invoice_id: str, fields: dict) -> bool:
         "amount": fields.get("total"),
         "currency": fields.get("currency") or "AED",
     }
-    # ERP test box still has a self-signed cert
     resp = requests.post(
         f"{settings.erp_base_url}/ap/invoices",
         json=payload,
         headers={"x-api-key": settings.erp_api_key},
         timeout=20,
-        verify=False,
     )
     if resp.status_code >= 300:
         log.warning("ERP rejected invoice %s: %s %s", invoice_id, resp.status_code, resp.text[:200])

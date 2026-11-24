@@ -27,3 +27,7 @@ def test_upload_queues_invoice(_process, _upload, _insert):
     )
     assert resp.status_code == 202
     assert resp.json()["status"] == "queued"
+
+
+def test_admin_requires_api_key():
+    assert client.post("/admin/reprocess").status_code == 401

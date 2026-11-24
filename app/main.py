@@ -3,6 +3,7 @@ import os
 import uuid
 
 from fastapi import BackgroundTasks, Depends, FastAPI, File, HTTPException, UploadFile
+from starlette.concurrency import run_in_threadpool
 
 from . import db, storage
 from .admin import router as admin_router
@@ -17,6 +18,9 @@ log = logging.getLogger("invoice-ocr")
 app = FastAPI(title="Contoso Invoice OCR", version="0.6.0")
 app.include_router(admin_router)
 
+ALLOWED_TYPES = {"application/pdf", "image/png", "image/jpeg"}
+MAX_BYTES = 10 * 1024 * 1024
+
 
 @app.get("/health")
 def health() -> dict:
@@ -30,15 +34,21 @@ async def upload_invoice(
     vendor_hint: str | None = None,
 ) -> dict:
     os.makedirs(settings.upload_dir, exist_ok=True)
-    contents = await file.read()
+    if file.content_type not in ALLOWED_TYPES:
+        raise HTTPException(status_code=415, detail="Only PDF, PNG or JPEG invoices are accepted")
+    contents = await file.read(MAX_BYTES + 1)
+    if len(contents) > MAX_BYTES:
+        raise HTTPException(status_code=413, detail="Invoice larger than 10 MB")
 
-    local_path = os.path.join(settings.upload_dir, file.filename)
+    invoice_id = str(uuid.uuid4())
+    # never trust the client's filename: keep only the base name and prefix it with our id
+    stored_name = f"{invoice_id}-{os.path.basename(file.filename or 'invoice')}"
+    local_path = os.path.join(settings.upload_dir, stored_name)
     with open(local_path, "wb") as fh:
         fh.write(contents)
 
-    invoice_id = str(uuid.uuid4())
-    blob_url = storage.upload(invoice_id, file.filename, contents, file.content_type)
-    db.insert_invoice(invoice_id, file.filename, blob_url, vendor_hint)
+    blob_url = await run_in_threadpool(storage.upload, invoice_id, stored_name, contents, file.content_type)
+    await run_in_threadpool(db.insert_invoice, invoice_id, stored_name, blob_url, vendor_hint)
     background.add_task(process_invoice, invoice_id, local_path)
     log.info("Queued invoice %s (%s, %d bytes)", invoice_id, file.filename, len(contents))
     return {"id": invoice_id, "status": "queued"}

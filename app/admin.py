@@ -1,12 +1,13 @@
 import os
 
-from fastapi import APIRouter, BackgroundTasks
+from fastapi import APIRouter, BackgroundTasks, Depends
 
 from . import db
+from .auth import require_api_key
 from .config import settings
 from .pipeline import process_invoice
 
-router = APIRouter(prefix="/admin", tags=["admin"])
+router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(require_api_key)])
 
 
 @router.post("/reprocess")
